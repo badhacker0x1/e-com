@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...but the template of required keys is committed; it holds no values.
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +41,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma
+
+# database
+*.db
+*.db-journal
+prisma/*.db
+
+# prisma generated client
+/lib/generated
+
+# vitest scratch database
+/tests/.tmp
+
+# vendored Prisma agent skill docs (~470K, refetchable; pinned by skills-lock.json)
+/.agents
+/.windsurf
