@@ -58,3 +58,5 @@ prisma/*.db
 # vendored Prisma agent skill docs (~470K, refetchable; pinned by skills-lock.json)
 /.agents
 /.windsurf
+# ...and the symlinks into it, which would be broken in a fresh clone.
+/.claude/skills
