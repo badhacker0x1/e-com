@@ -8,6 +8,7 @@ import {
   listProducts,
 } from "@/lib/catalog";
 import { categoryToSlug, type Category } from "@/lib/constants";
+import { toScriptJson } from "@/lib/json";
 import { formatBdt } from "@/lib/money";
 import { AddToCart } from "@/components/cart/AddToCart";
 import { Price } from "@/components/catalog/Price";
@@ -44,14 +45,33 @@ export async function generateMetadata({
 }
 
 /**
- * Thin shell so the route can render instantly. Everything that depends on
- * `params` lives in ProductDetail below, inside a Suspense boundary — reading
- * params directly here would block navigation on the data fetch.
+ * The slug is resolved here, in the shell, rather than inside the Suspense
+ * boundary — and that placement is the whole point.
+ *
+ * Streaming commits the HTTP status before the streamed segment runs, so a
+ * notFound() raised further in would arrive after a 200 had already been sent:
+ * an unknown product would render "not found" under a success status, which is
+ * a soft 404. Search engines index those, and a mistyped or retired URL would
+ * look alive. Looking the product up here means the status is still ours to
+ * set.
+ *
+ * The cost is that this segment can no longer claim instant navigation, hence
+ * `instant = false`. In practice there is almost nothing to lose: every real
+ * product is in generateStaticParams and ships fully prerendered, so only
+ * unknown slugs and products added since the last build reach the server at
+ * all, and those have to be fetched either way.
  */
-export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
+export const instant = false;
+
+export default async function ProductPage({ params }: PageProps<"/product/[slug]">) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) notFound();
+
   return (
     <Suspense fallback={<ProductSkeleton />}>
-      <ProductDetail params={params} />
+      <ProductDetail product={product} />
     </Suspense>
   );
 }
@@ -74,14 +94,10 @@ function ProductSkeleton() {
   );
 }
 
-type ProductDetailProps = { params: Promise<{ slug: string }> };
+type Product = NonNullable<Awaited<ReturnType<typeof getProductBySlug>>>;
+type ProductDetailProps = { product: Product };
 
-async function ProductDetail({ params }: ProductDetailProps) {
-  const { slug } = await params;
-  const product = await getProductBySlug(slug);
-
-  if (!product) notFound();
-
+async function ProductDetail({ product }: ProductDetailProps) {
   const related = (
     await listProducts({ category: product.category as Category })
   )
@@ -113,7 +129,7 @@ async function ProductDetail({ params }: ProductDetailProps) {
       <script
         type="application/ld+json"
         // Serialised from our own database rows, not user input.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: toScriptJson(productSchema) }}
       />
 
       <div className="mx-auto max-w-[1400px] px-gutter py-10">

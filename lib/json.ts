@@ -41,3 +41,19 @@ function safeParse(raw: string | null): unknown {
     return null;
   }
 }
+
+/**
+ * Serialises data for embedding inside a <script> tag.
+ *
+ * JSON.stringify does not escape "<", so a value containing "</script>" would
+ * close the tag early and everything after it would be parsed as HTML. Product
+ * names are typed by an admin, so this is reachable, not theoretical. Escaping
+ * the three characters that can start a tag or comment keeps the output valid
+ * JSON while making breakout impossible.
+ */
+export function toScriptJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}

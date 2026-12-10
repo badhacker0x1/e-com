@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CatalogResults } from "@/components/catalog/CatalogResults";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
-import { CATEGORIES, categoryFromSlug, categoryToSlug } from "@/lib/constants";
+import {
+  CATEGORIES,
+  categoryFromSlug,
+  categoryToSlug,
+  type Category,
+} from "@/lib/constants";
 
 export function generateStaticParams() {
   return CATEGORIES.map((category) => ({ category: categoryToSlug(category) }));
@@ -24,25 +29,19 @@ export async function generateMetadata({
 }
 
 /**
- * The shell must not read `params`: under Cache Components, touching URL data
- * outside a Suspense boundary makes the whole route wait on the server instead
- * of serving an instant prerendered shell. Everything that needs the category
- * — the heading included — streams in below.
+ * The category slug is validated here, in the shell, so an unknown category
+ * returns a real 404 rather than a 200 carrying "not found" content. Streaming
+ * sends the status before a Suspense boundary resolves, so a notFound() raised
+ * inside one arrives too late to set it.
+ *
+ * This costs no database work — categoryFromSlug is a pure lookup over a fixed
+ * list — and every real category is prerendered. What still streams is the
+ * part that genuinely varies: the sorted, filtered product list, which depends
+ * on searchParams.
  */
-export default function CategoryPage({
-  params,
-  searchParams,
-}: PageProps<"/shop/[category]">) {
-  return (
-    <div className="mx-auto max-w-[1400px] px-gutter py-section">
-      <Suspense fallback={<CategoryFallback />}>
-        <CategoryContent params={params} searchParams={searchParams} />
-      </Suspense>
-    </div>
-  );
-}
+export const instant = false;
 
-async function CategoryContent({
+export default async function CategoryPage({
   params,
   searchParams,
 }: PageProps<"/shop/[category]">) {
@@ -51,6 +50,24 @@ async function CategoryContent({
 
   if (!category) notFound();
 
+  return (
+    <div className="mx-auto max-w-[1400px] px-gutter py-section">
+      <Suspense fallback={<CategoryFallback />}>
+        <CategoryContent category={category} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+type CategoryContentProps = {
+  category: Category;
+  searchParams: PageProps<"/shop/[category]">["searchParams"];
+};
+
+async function CategoryContent({
+  category,
+  searchParams,
+}: CategoryContentProps) {
   return (
     <>
       <header className="mb-10">
@@ -62,7 +79,7 @@ async function CategoryContent({
 
       <CatalogResults
         searchParams={searchParams}
-        basePath={`/shop/${slug}`}
+        basePath={`/shop/${categoryToSlug(category)}`}
         category={category}
       />
     </>

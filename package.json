@@ -15,7 +15,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "db:summary": "tsx scripts/db-summary.ts",
-    "db:orders": "tsx scripts/order-check.ts"
+    "db:orders": "tsx scripts/order-check.ts",
+    "db:backup": "tsx scripts/backup-db.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",
