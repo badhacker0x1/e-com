@@ -83,64 +83,82 @@ A few decisions that are not obvious from the file tree:
 
 ## Deploying
 
-### The decision you need to make first
+This project is set up for a **VPS** — Hostinger's VPS tier, DigitalOcean,
+Vultr or similar, around $5–7/month. Everything below assumes that.
 
-**Hostinger shared hosting cannot run this.** It serves PHP and static files;
-Next.js needs a Node process. The reference site gets away with it because it
-is a static export. This app has a database, sessions and server routes.
+**Hostinger *shared* hosting cannot run this.** It serves PHP and static
+files; Next.js needs a Node process. The reference site gets away with shared
+hosting because it is a static export — this app has a database, sessions and
+server routes.
 
-Two realistic options:
+> Moving to Vercel later would mean replacing SQLite with Turso or Neon and
+> moving uploads to blob storage, because its filesystem is read-only.
 
-| | VPS (recommended) | Vercel |
-|---|---|---|
-| Cost | ~$5–7/month | Free tier likely enough at first |
-| Database | SQLite file works as-is | **Filesystem is read-only** — must move to Turso or Neon |
-| Product images | Write to `public/` | Needs blob storage |
-| Ops | You manage Node, nginx, TLS, backups | Nothing to manage |
-| Best when | You want one cheap box and no migration | You want zero ops and will migrate the database |
-
-**The recommendation is a VPS** — Hostinger's own VPS tier, DigitalOcean or
-Vultr all work. The app was built around a SQLite file and local images, so a
-VPS needs no architectural change, and running costs stay flat and predictable.
-Choose Vercel instead if you would rather never touch a server, and accept
-moving the database to Turso and images to blob storage first.
-
-### VPS deployment
+### First-time setup
 
 ```bash
-# on the server, as a non-root user
+# as root: create a user that is not root to run the app
+sudo adduser --system --group --home /srv/aurelle aurelle
+
+# as that user
 git clone <your-repo> /srv/aurelle && cd /srv/aurelle
 npm ci
-cp .env.example .env            # fill in, with NEXT_PUBLIC_SITE_URL set
+cp .env.example .env            # fill it in, including NEXT_PUBLIC_SITE_URL
 npm run db:migrate
-npm run db:seed                 # first time only
+npm run db:seed                 # first time only — creates the admin account
 npm run build
 ```
 
-Run it under a process manager so it restarts on boot and on crash:
+Install the service and the web server:
 
 ```bash
-pm2 start npm --name aurelle -- start
-pm2 save && pm2 startup
+sudo cp deploy/aurelle.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now aurelle
+
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/aurelle
+sudo ln -s /etc/nginx/sites-available/aurelle /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 ```
 
-Put nginx in front for TLS, proxying to `http://127.0.0.1:3000`, and issue a
-certificate with `certbot --nginx -d yourdomain.com`.
+Edit `server_name` and the `/products/` path in `deploy/nginx.conf` if you
+deploy somewhere other than `/srv/aurelle`.
 
-Schedule backups:
+### Subsequent deploys
+
+```bash
+cd /srv/aurelle && ./deploy/deploy.sh
+```
+
+It backs up the database before migrating, builds, restarts, then polls
+`/api/health` and fails loudly if the app does not come back.
+
+### Backups
 
 ```bash
 0 2 * * * cd /srv/aurelle && /usr/bin/npm run db:backup >> /var/log/aurelle-backup.log 2>&1
 ```
 
-`backups/` is gitignored — copy it off the server regularly. A backup that
-lives only on the machine that can fail is not a backup.
+**Back up the images too.** `npm run db:backup` covers the database only;
+uploaded product photos live in `public/products/` and are deliberately not in
+git. Copy both off the server — a backup that only exists on the machine that
+can fail is not a backup:
+
+```bash
+rsync -az /srv/aurelle/backups/ /srv/aurelle/public/products/ you@elsewhere:/backups/aurelle/
+```
+
+### Health check
+
+`GET /api/health` returns 200 when the app can reach its database, 503 when it
+cannot. Point uptime monitoring at it.
 
 ## Before you launch
 
 - [ ] Rename the brand in `lib/brand.ts` and the placeholder image
-- [ ] Replace `public/products/placeholder.svg` with real product photos and
-      set each product's image paths in the admin
+- [ ] Upload real product photos in the admin (Products → a product →
+      Upload images) to replace the placeholder
 - [ ] Set `NEXT_PUBLIC_SITE_URL` — until then the site is not indexable
 - [ ] Set a strong `ADMIN_PASSWORD` and a fresh `SESSION_SECRET`
 - [ ] Confirm the support phone and email in `lib/brand.ts`
@@ -154,9 +172,12 @@ lives only on the machine that can fail is not a backup.
 
 ## Known gaps
 
-- **Image upload is not built.** It depends on the hosting choice: a VPS can
-  write to `public/`, Vercel cannot and needs blob storage. The admin form
-  accepts image paths meanwhile.
+- **Uploads are stored on the server's disk**, in `public/products/`, which is
+  what a VPS makes easy. They are excluded from git and must be backed up
+  separately (see Backups above). Moving to a platform with a read-only
+  filesystem would mean replacing `lib/uploads.ts` with blob storage.
+- **Uploaded images are not resized.** A 5 MB phone photo is served at full
+  size. If the catalogue grows, add `sharp` to downscale on upload.
 - **Rate limiting is per-process and in memory** (`lib/rate-limit.ts`). Correct
   on a single VPS; move to Redis before running multiple instances.
 - **The CSP allows inline scripts.** Next's nonce approach requires dynamic

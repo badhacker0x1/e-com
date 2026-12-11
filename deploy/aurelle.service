@@ -1,0 +1,44 @@
+# systemd unit for the Aurelle shop.
+#
+#   sudo cp deploy/aurelle.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now aurelle
+#
+# Logs:  journalctl -u aurelle -f
+
+[Unit]
+Description=Aurelle storefront and admin
+After=network.target
+
+[Service]
+Type=simple
+
+# Never run the app as root. Create the user once with:
+#   sudo adduser --system --group --home /srv/aurelle aurelle
+User=aurelle
+Group=aurelle
+WorkingDirectory=/srv/aurelle
+
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# Next reads .env from the working directory itself, so secrets are not
+# duplicated here where `systemctl show` would print them.
+
+ExecStart=/usr/bin/npm start
+
+Restart=always
+RestartSec=5
+
+# The app writes only to its own database and upload directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/aurelle
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=aurelle
+
+[Install]
+WantedBy=multi-user.target

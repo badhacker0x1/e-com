@@ -63,3 +63,8 @@ prisma/*.db
 
 # database snapshots
 /backups
+
+# uploaded product images live on the server, not in git: committing them
+# would bloat the repo and a deploy's git pull would fight the live files
+/public/products/*
+!/public/products/placeholder.svg

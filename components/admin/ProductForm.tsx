@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ApiResult } from "@/lib/api";
 import { CATEGORIES } from "@/lib/constants";
 
@@ -29,6 +29,64 @@ export function ProductForm({ initial }: { initial: ProductFormValues }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [saved, setSaved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // The image list is controlled so uploads can append to whatever is already
+  // there, while still letting a path be typed or pasted by hand.
+  const [images, setImages] = useState(initial.images);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const imagePaths = images
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.target.files ?? []);
+    if (chosen.length === 0) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+
+    const uploaded: string[] = [];
+
+    try {
+      // Sequential rather than parallel: a handful of phone photos at once
+      // would otherwise compete for bandwidth and make every one slower.
+      for (const file of chosen) {
+        const body = new FormData();
+        body.append("file", file);
+
+        const response = await fetch("/api/admin/uploads", {
+          method: "POST",
+          body,
+        });
+        const result = (await response.json()) as ApiResult<{ path: string }>;
+
+        if (!result.ok) {
+          throw new Error(`${file.name}: ${result.error}`);
+        }
+
+        uploaded.push(result.data.path);
+      }
+    } catch (cause) {
+      setUploadError(
+        cause instanceof Error ? cause.message : "That upload failed.",
+      );
+    } finally {
+      if (uploaded.length > 0) {
+        setImages([...imagePaths, ...uploaded].join("\n"));
+      }
+      setIsUploading(false);
+      // Clear the input so the same file can be picked again after a failure.
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  function removeImage(path: string) {
+    setImages(imagePaths.filter((candidate) => candidate !== path).join("\n"));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,22 +238,72 @@ export function ProductForm({ initial }: { initial: ProductFormValues }) {
       </div>
 
       <div className="mt-5">
-        <label htmlFor="images" className="block text-sm text-ink-soft">
-          Image paths
-        </label>
-        <textarea
-          id="images"
-          name="images"
-          rows={3}
-          defaultValue={initial.images}
-          placeholder="/products/serum.jpg"
-          className="mt-1.5 w-full border border-hairline bg-ivory px-3 py-3 text-sm placeholder:text-ink-faint focus:border-clay focus:outline-none"
-        />
-        <p className="mt-1.5 text-xs text-ink-faint">
-          One per line. Put files in <code>public/products/</code> and reference
-          them as <code>/products/name.jpg</code>. Direct upload is not wired up
-          yet — it needs the hosting decision first.
-        </p>
+        <span className="block text-sm text-ink-soft">Images</span>
+
+        {imagePaths.length > 0 ? (
+          <ul className="mt-2 flex flex-wrap gap-3">
+            {imagePaths.map((path) => (
+              <li key={path} className="group relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={path}
+                  alt=""
+                  className="h-20 w-20 border border-hairline bg-cream object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeImage(path)}
+                  className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-hairline bg-ivory text-xs text-ink-soft transition-colors hover:bg-ink hover:text-ivory"
+                >
+                  <span aria-hidden="true">×</span>
+                  <span className="sr-only">Remove {path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <label className="cursor-pointer border border-ink px-4 py-2.5 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-ink hover:text-ivory">
+            {isUploading ? "Uploading…" : "Upload images"}
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={isUploading}
+              onChange={handleUpload}
+              className="sr-only"
+            />
+          </label>
+          <span className="text-xs text-ink-faint">
+            JPEG, PNG or WebP, up to 5 MB each.
+          </span>
+        </div>
+
+        {uploadError ? (
+          <p role="alert" className="mt-2 text-xs text-red-700">
+            {uploadError}
+          </p>
+        ) : null}
+
+        <details className="mt-3">
+          <summary className="cursor-pointer text-xs text-ink-faint">
+            Edit paths by hand
+          </summary>
+          <textarea
+            id="images"
+            name="images"
+            rows={3}
+            value={images}
+            onChange={(event) => setImages(event.target.value)}
+            placeholder="/products/serum.jpg"
+            className="mt-2 w-full border border-hairline bg-ivory px-3 py-3 text-sm placeholder:text-ink-faint focus:border-clay focus:outline-none"
+          />
+          <p className="mt-1.5 text-xs text-ink-faint">
+            One per line. The first image is the one shown in listings.
+          </p>
+        </details>
       </div>
 
       <fieldset className="mt-6 space-y-3">
