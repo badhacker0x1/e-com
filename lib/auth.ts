@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { AppError } from "./api";
 import { prisma } from "./db";
@@ -107,9 +108,35 @@ export async function getAdmin(): Promise<AdminSession | null> {
   return { adminId: admin.id, email: admin.email, name: admin.name };
 }
 
+/**
+ * For route handlers: refuses the request with a 401.
+ *
+ * Do not call this from a page. A thrown error in a page is a render crash,
+ * not a status code, so the visitor would get the error boundary instead of a
+ * sign-in screen. Pages use requireAdminPage below.
+ */
 export async function requireAdmin(): Promise<AdminSession> {
   const admin = await getAdmin();
   if (!admin) throw new AppError("Not signed in.", 401);
+  return admin;
+}
+
+/**
+ * For pages: sends the visitor to sign in again.
+ *
+ * proxy.ts turns away anyone whose cookie is missing, expired or badly
+ * signed, so most sessions never reach here. What it cannot catch is a cookie
+ * that is still validly signed but no longer corresponds to an account —
+ * after a staff admin is removed, or SESSION_SECRET is rotated. Those requests
+ * reach the page, and throwing there produced "Something went wrong" instead
+ * of a way back in.
+ *
+ * The guarded layout redirects too, but a page's streamed segments can throw
+ * before the layout's check resolves, so the pages have to handle it as well.
+ */
+export async function requireAdminPage(): Promise<AdminSession> {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
   return admin;
 }
 

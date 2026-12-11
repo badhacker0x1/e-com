@@ -26,9 +26,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (session && isLoginPage) {
-    return NextResponse.redirect(new URL("/admin", request.url));
-  }
+  // Deliberately no "already signed in, so bounce away from the login page"
+  // rule. The proxy can only check that the cookie is validly signed; with no
+  // database at the edge it cannot tell a live session from one whose account
+  // has been deleted or whose SESSION_SECRET has been rotated. For such a
+  // cookie that rule looped forever: the proxy sent /admin/login to /admin,
+  // and the page, which does check the database, sent it straight back. An
+  // admin who is genuinely signed in and opens the login page simply sees the
+  // form, which costs nothing.
 
   return NextResponse.next();
 }

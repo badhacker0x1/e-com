@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { listAdminProducts } from "@/lib/admin-products";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/auth";
 import { formatBdt } from "@/lib/money";
 
 export const metadata = { title: "Products" };
@@ -33,7 +33,7 @@ export default function AdminProductsPage({
 async function ProductList({
   searchParams,
 }: Pick<PageProps<"/admin/products">, "searchParams">) {
-  await requireAdmin();
+  await requireAdminPage();
 
   const params = await searchParams;
   const query = single(params.q);

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminProduct } from "@/lib/admin-products";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/auth";
 import { minorToTaka } from "@/lib/money";
 import { ProductForm } from "@/components/admin/ProductForm";
 
@@ -21,7 +21,7 @@ export default function EditProductPage({
 async function EditProduct({
   params,
 }: Pick<PageProps<"/admin/products/[id]">, "params">) {
-  await requireAdmin();
+  await requireAdminPage();
 
   const { id } = await params;
   const product = await getAdminProduct(id);

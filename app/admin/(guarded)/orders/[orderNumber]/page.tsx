@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrderByNumber } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/auth";
 import {
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -34,7 +34,7 @@ export default function AdminOrderPage({
 async function OrderDetail({
   params,
 }: Pick<PageProps<"/admin/orders/[orderNumber]">, "params">) {
-  await requireAdmin();
+  await requireAdminPage();
 
   const { orderNumber } = await params;
   const order = await getOrderByNumber(orderNumber);

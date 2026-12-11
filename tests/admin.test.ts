@@ -5,9 +5,31 @@ import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 // about is the database work around it.
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
+// The auth guards read the session cookie through next/headers, which needs a
+// request scope Vitest does not provide. This stands in for one.
+const cookieJar = vi.hoisted(() => ({ session: undefined as string | undefined }));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      cookieJar.session === undefined
+        ? undefined
+        : { name, value: cookieJar.session },
+    set: () => {},
+    delete: () => {
+      cookieJar.session = undefined;
+    },
+  }),
+}));
+
+function setSessionCookie(token: string | undefined) {
+  cookieJar.session = token;
+}
+
 const { AppError } = await import("@/lib/api");
 const { prisma } = await import("@/lib/db");
-const { authenticate, hashPassword } = await import("@/lib/auth");
+const { authenticate, hashPassword, requireAdmin, requireAdminPage } =
+  await import("@/lib/auth");
 const { createSessionToken, verifySessionToken } = await import("@/lib/session");
 const { safeAdminRedirect } = await import("@/lib/redirects");
 const { transitionOrder, markOrderPaid, getDashboardStats } = await import(
@@ -387,5 +409,60 @@ describe("getDashboardStats", () => {
 
     const stats = await getDashboardStats();
     expect(stats.revenueThisMonthMinor).toBe(keep.totalMinor);
+  });
+});
+
+describe("admin guards: pages redirect, routes refuse", () => {
+  /**
+   * Regression: the admin dashboard showed "Something went wrong" instead of
+   * a sign-in screen when a session's account no longer existed — a validly
+   * signed cookie whose admin had been deleted, which proxy.ts cannot detect
+   * because it only checks the signature. Pages threw, and a throw in a page
+   * is a render crash rather than a status code.
+   */
+  test("a page guard redirects to login when the account is gone", async () => {
+    // Arrange: a correctly signed token for an admin that no longer exists.
+    const token = await createSessionToken({
+      adminId: "deleted-admin-id",
+      email: "gone@aurelle.test",
+      name: "Removed Staff",
+    });
+    setSessionCookie(token);
+
+    // Act + assert: redirect(), not a thrown AppError. next/navigation's
+    // redirect throws a NEXT_REDIRECT sentinel that Next handles itself.
+    await expect(requireAdminPage()).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
+  });
+
+  test("a route guard still refuses with 401 when the account is gone", async () => {
+    const token = await createSessionToken({
+      adminId: "deleted-admin-id",
+      email: "gone@aurelle.test",
+      name: "Removed Staff",
+    });
+    setSessionCookie(token);
+
+    await expect(requireAdmin()).rejects.toMatchObject({ status: 401 });
+  });
+
+  test("both return the admin when the account still exists", async () => {
+    const admin = await prisma.adminUser.create({
+      data: {
+        email: "present@aurelle.test",
+        name: "Present Admin",
+        passwordHash: await hashPassword(PASSWORD),
+      },
+    });
+    const token = await createSessionToken({
+      adminId: admin.id,
+      email: admin.email,
+      name: admin.name,
+    });
+    setSessionCookie(token);
+
+    await expect(requireAdminPage()).resolves.toMatchObject({ email: admin.email });
+    await expect(requireAdmin()).resolves.toMatchObject({ email: admin.email });
   });
 });

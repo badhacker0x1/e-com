@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDashboardStats, listOrders } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/auth";
 import { ORDER_STATUS_LABELS } from "@/lib/constants";
 import { formatBdt } from "@/lib/money";
 import { OrdersTable } from "@/components/admin/OrdersTable";
@@ -37,7 +37,7 @@ export default function AdminDashboardPage() {
 }
 
 async function Stats() {
-  await requireAdmin();
+  await requireAdminPage();
   const stats = await getDashboardStats();
 
   const tiles = [
@@ -102,7 +102,7 @@ async function Stats() {
 }
 
 async function RecentOrders() {
-  await requireAdmin();
+  await requireAdminPage();
   const { rows } = await listOrders({ page: 1 });
 
   return <OrdersTable rows={rows.slice(0, 8)} />;

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { listOrders } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/auth";
 import { ALL_ORDER_STATUSES, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/constants";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 
@@ -26,7 +26,7 @@ export default function AdminOrdersPage({
 async function OrdersView({
   searchParams,
 }: Pick<PageProps<"/admin/orders">, "searchParams">) {
-  await requireAdmin();
+  await requireAdminPage();
 
   const params = await searchParams;
   const query = single(params.q);
