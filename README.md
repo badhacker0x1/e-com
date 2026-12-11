@@ -94,14 +94,37 @@ server routes.
 > Moving to Vercel later would mean replacing SQLite with Turso or Neon and
 > moving uploads to blob storage, because its filesystem is read-only.
 
+### Giving the server access to this repository
+
+The repository is **private**, so the VPS cannot clone it without
+credentials. Use a deploy key — it grants read access to this one repository
+and nothing else, which a personal access token would not.
+
+On the server, as the user that will run the app:
+
+```bash
+ssh-keygen -t ed25519 -C "aurelle-vps" -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub
+```
+
+Add that public key at **Settings → Deploy keys → Add deploy key** on
+`github.com/badhacker0x1/e-com`. Leave "Allow write access" unchecked: the
+server only ever pulls.
+
+Then clone over SSH rather than HTTPS:
+
+```bash
+git clone git@github.com:badhacker0x1/e-com.git /srv/aurelle
+```
+
 ### First-time setup
 
 ```bash
 # as root: create a user that is not root to run the app
 sudo adduser --system --group --home /srv/aurelle aurelle
 
-# as that user
-git clone <your-repo> /srv/aurelle && cd /srv/aurelle
+# as that user — see the deploy key step above first
+git clone git@github.com:badhacker0x1/e-com.git /srv/aurelle && cd /srv/aurelle
 npm ci
 cp .env.example .env            # fill it in, including NEXT_PUBLIC_SITE_URL
 npm run db:migrate
