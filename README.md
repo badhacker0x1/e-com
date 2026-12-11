@@ -54,7 +54,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 | `npm run build` / `npm start` | Production build and serve |
 | `npm test` | Full test suite |
 | `npm run typecheck` / `npm run lint` | Static checks |
-| `npm run db:migrate` | Apply migrations |
+| `npm run db:migrate` | Create and apply a migration — **local development only** |
+| `npm run db:deploy` | Apply pending migrations — **use this on the server** |
 | `npm run db:seed` | Seed catalogue and admin account |
 | `npm run db:reset` | **Destroys and rebuilds** the local database |
 | `npm run db:studio` | Prisma Studio |
@@ -94,6 +95,15 @@ server routes.
 > Moving to Vercel later would mean replacing SQLite with Turso or Neon and
 > moving uploads to blob storage, because its filesystem is read-only.
 
+**Node 20.19+, 22.12+ or 24+** is required (Prisma 7 is the stricter of the
+two; Next 16 wants 20.9+). Install it from NodeSource rather than Ubuntu's
+default repository, which ships an older version:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs
+```
+
 ### Giving the server access to this repository
 
 The repository is **private**, so the VPS cannot clone it without
@@ -125,9 +135,12 @@ sudo adduser --system --group --home /srv/aurelle aurelle
 
 # as that user — see the deploy key step above first
 git clone git@github.com:badhacker0x1/e-com.git /srv/aurelle && cd /srv/aurelle
-npm ci
+
+# --include=dev is required: next build needs typescript and tailwindcss,
+# which npm omits if NODE_ENV=production is set in the environment
+npm ci --include=dev
 cp .env.example .env            # fill it in, including NEXT_PUBLIC_SITE_URL
-npm run db:migrate
+npm run db:deploy               # NOT db:migrate — see the commands table
 npm run db:seed                 # first time only — creates the admin account
 npm run build
 ```

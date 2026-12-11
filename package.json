@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
@@ -17,6 +18,9 @@
     "db:summary": "tsx scripts/db-summary.ts",
     "db:orders": "tsx scripts/order-check.ts",
     "db:backup": "tsx scripts/backup-db.ts"
+  },
+  "engines": {
+    "node": "^20.19 || ^22.12 || >=24"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",

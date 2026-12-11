@@ -21,10 +21,17 @@ echo "==> Fetching changes"
 git pull --ff-only
 
 echo "==> Installing dependencies"
-npm ci
+# --include=dev is required, not optional: next build needs typescript and
+# tailwindcss, which live in devDependencies, and npm ci silently omits those
+# when NODE_ENV=production is set in the environment.
+npm ci --include=dev
 
 echo "==> Applying migrations"
-npm run db:migrate
+# db:deploy, never db:migrate. `prisma migrate dev` is a development command:
+# it is interactive, it tries to author new migrations, and when it detects
+# drift it offers to reset the database — which here means deleting every
+# order. `prisma migrate deploy` only applies migrations that are pending.
+npm run db:deploy
 
 echo "==> Building"
 npm run build
