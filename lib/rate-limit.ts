@@ -56,14 +56,34 @@ export function enforceRateLimit({
 }
 
 /**
- * Best-effort client identity. x-forwarded-for is spoofable in general, but
- * behind a trusted proxy (Vercel, or nginx on a VPS) the left-most entry is
- * the real client. Falls back to a shared bucket rather than no limit at all.
+ * Identifies the client a rate limit applies to.
+ *
+ * Header order here is a security decision, not a preference.
+ *
+ * X-Forwarded-For is APPENDED to: nginx's $proxy_add_x_forwarded_for tacks
+ * the peer onto whatever the client sent, and Cloudflare does the same. Its
+ * left-most entry is therefore chosen by the caller, so reading that first
+ * let anyone defeat the login limiter by sending a different fake value on
+ * every attempt. It is now the last resort, not the first choice.
+ *
+ * X-Real-IP is set by our own nginx with proxy_set_header, which REPLACES any
+ * value the client sent, so it is trustworthy whenever nginx is in front.
+ * CF-Connecting-IP is likewise always overwritten by Cloudflare — but only for
+ * requests that actually came through Cloudflare, which is why the origin must
+ * not be reachable directly (see deploy/nginx-cloudflare.conf).
+ *
+ * With none of them present, everyone shares one bucket. That is deliberate:
+ * a shared limit is a nuisance, a per-forged-header limit is no limit at all.
  */
 export function clientKey(request: Request, scope: string): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
-  const address = forwarded?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
+  const trusted =
+    request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim();
 
-  return `${scope}:${address}`;
+  if (trusted) return `${scope}:${trusted}`;
+
+  const forwarded = request.headers.get("x-forwarded-for");
+  const untrusted = forwarded?.split(",")[0]?.trim();
+
+  return `${scope}:${untrusted || "unknown"}`;
 }

@@ -158,6 +158,45 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 ```
 
+### If you put Cloudflare in front
+
+Use `deploy/nginx-cloudflare.conf` instead of `deploy/nginx.conf`, and **skip
+certbot** — a Cloudflare Origin Certificate replaces it, is free, and lasts 15
+years with nothing to renew.
+
+1. Cloudflare dashboard → **SSL/TLS → Overview** → set the mode to
+   **Full (strict)**.
+2. **SSL/TLS → Origin Server → Create Certificate**. Save the certificate to
+   `/etc/ssl/cloudflare/origin.pem` and the key to
+   `/etc/ssl/cloudflare/origin.key`.
+3. Fetch the Cloudflare Origin CA root, which lets nginx reject anything that
+   did not come through Cloudflare:
+
+   ```bash
+   sudo mkdir -p /etc/ssl/cloudflare && sudo curl -o /etc/ssl/cloudflare/origin-ca.pem \
+     https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+   ```
+
+4. Cloudflare dashboard → **SSL/TLS → Origin Server** → turn on
+   **Authenticated Origin Pulls**.
+
+**Never use the "Flexible" SSL mode.** It sends plaintext from Cloudflare to
+your server, and the HTTP→HTTPS redirect in the nginx config would bounce
+against it forever — the classic Cloudflare redirect loop.
+
+**Why the origin must be locked to Cloudflare.** The app identifies clients
+for rate limiting from `CF-Connecting-IP`, which Cloudflare always overwrites.
+That is only trustworthy while requests cannot reach the server any other way.
+Authenticated Origin Pulls enforces it; a firewall restricted to
+[Cloudflare's ranges](https://www.cloudflare.com/ips/) does the same job.
+
+The IP ranges in `deploy/nginx-cloudflare.conf` were current when written.
+Refresh them occasionally:
+
+```bash
+curl -s https://www.cloudflare.com/ips-v4 | sed 's|^|set_real_ip_from |;s|$|;|'
+```
+
 Edit `server_name` and the `/products/` path in `deploy/nginx.conf` if you
 deploy somewhere other than `/srv/aurelle`.
 
