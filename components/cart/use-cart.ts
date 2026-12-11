@@ -25,7 +25,7 @@ export type CartLine = {
 
 export type CartLineInput = Omit<CartLine, "quantity">;
 
-const STORAGE_KEY = "aurelle.cart.v1";
+const STORAGE_KEY = "daisielle.cart.v1";
 
 /** Stable identity for a line: the same variant of the same product is one row. */
 export function lineKey(line: Pick<CartLine, "productId" | "variantId">): string {

@@ -4,8 +4,8 @@ A beauty and skincare shop for the Bangladesh market: guest checkout, cash on
 delivery plus manual bKash/Nagad, and an admin dashboard for orders and
 products.
 
-**The brand name is a placeholder.** Change it in `lib/brand.ts` and
-`public/products/placeholder.svg`. Those are the only two files that carry it.
+The store is **Daisielle**; the domain is **ezmartx.com**. Those are
+independent on purpose. Store identity lives in `lib/brand.ts`.
 
 ## Stack
 
@@ -127,7 +127,22 @@ Then clone over SSH rather than HTTPS:
 git clone git@github.com:badhacker0x1/e-com.git /srv/aurelle
 ```
 
-### First-time setup
+### First-time setup, in one command
+
+```bash
+cd /srv/aurelle && sudo bash deploy/bootstrap.sh
+```
+
+It checks Node and `.env`, creates the service user, installs dependencies,
+migrates, seeds on the first run only, builds, fixes ownership, installs the
+systemd unit and the nginx site, removes Ubuntu's default site, starts the app
+and waits for `/api/health`. Safe to re-run — every step checks before acting.
+
+It deliberately does not change your Cloudflare SSL mode or enable
+Authenticated Origin Pulls: both need the dashboard, and enabling the second
+one before the first takes the site down. It prints what is left at the end.
+
+### First-time setup, step by step
 
 ```bash
 # as root: create a user that is not root to run the app

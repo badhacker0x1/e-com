@@ -28,7 +28,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "hydra-boost-hyaluronic-serum",
     name: "Hydra Boost Hyaluronic Serum",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Skin care",
     subcategory: "Serums",
     description:
@@ -47,7 +47,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "ceramide-barrier-moisturiser",
     name: "Ceramide Barrier Moisturiser",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Skin care",
     subcategory: "Moisturisers",
     description:
@@ -64,7 +64,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "daily-mineral-spf-50",
     name: "Daily Mineral SPF 50+ PA++++",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Skin care",
     subcategory: "Sun care",
     description:
@@ -99,7 +99,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "jade-facial-roller",
     name: "Jade Facial Roller",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Beauty tools",
     subcategory: "Face tools",
     description:
@@ -114,7 +114,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "silicone-cleansing-brush",
     name: "Silicone Cleansing Brush",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Beauty tools",
     subcategory: "Cleansing tools",
     description:
@@ -125,7 +125,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "heatless-curl-rod-set",
     name: "Heatless Curl Rod Set",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Beauty tools",
     subcategory: "Hair tools",
     description:
@@ -138,7 +138,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "shea-whip-body-butter",
     name: "Shea Whip Body Butter",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Body care",
     subcategory: "Moisturisers",
     description:
@@ -149,7 +149,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "rice-bran-body-polish",
     name: "Rice Bran Body Polish",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Body care",
     subcategory: "Exfoliators",
     description:
@@ -160,7 +160,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "niacinamide-body-lotion",
     name: "Niacinamide Body Lotion",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Body care",
     subcategory: "Moisturisers",
     description:
@@ -172,7 +172,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "rosemary-scalp-growth-oil",
     name: "Rosemary Scalp Growth Oil",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Hair",
     subcategory: "Scalp care",
     description:
@@ -184,7 +184,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "keratin-smooth-hair-mask",
     name: "Keratin Smooth Hair Mask",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Hair",
     subcategory: "Treatments",
     description:
@@ -195,7 +195,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "satin-hairpin-set",
     name: "Satin Hairpin Set",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Hair",
     subcategory: "Accessories",
     description: "Six snag-free satin-finish pins in muted everyday tones.",
@@ -211,7 +211,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "velvet-matte-liquid-lipstick",
     name: "Velvet Matte Liquid Lipstick",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Makeup",
     subcategory: "Lips",
     description:
@@ -230,7 +230,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "second-skin-cushion-foundation",
     name: "Second-Skin Cushion Foundation",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Makeup",
     subcategory: "Face",
     description:
@@ -247,7 +247,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "lash-lift-volume-mascara",
     name: "Lash Lift Volume Mascara",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Makeup",
     subcategory: "Eyes",
     description:
@@ -259,7 +259,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "gel-effect-nail-polish",
     name: "Gel-Effect Nail Polish",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Nails",
     subcategory: "Polish",
     description:
@@ -276,7 +276,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "press-on-almond-nails",
     name: "Press-On Almond Nails",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Nails",
     subcategory: "Press-ons",
     description:
@@ -288,7 +288,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "cuticle-repair-oil-pen",
     name: "Cuticle Repair Oil Pen",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Nails",
     subcategory: "Nail care",
     description:
@@ -300,7 +300,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "blush-petal-eau-de-parfum",
     name: "Blush Petal Eau de Parfum",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Fragrance",
     subcategory: "Eau de parfum",
     description:
@@ -317,7 +317,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "oud-noir-attar-roll-on",
     name: "Oud Noir Attar Roll-On",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Fragrance",
     subcategory: "Attar",
     description:
@@ -328,7 +328,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: "body-mist-trio-set",
     name: "Body Mist Trio Set",
-    brand: "Aurelle",
+    brand: "Daisielle",
     category: "Fragrance",
     subcategory: "Body mist",
     description:

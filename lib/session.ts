@@ -8,7 +8,7 @@ import { SignJWT, jwtVerify } from "jose";
  * a Node import here breaks the route guard at build time.
  */
 
-export const SESSION_COOKIE = "aurelle_admin";
+export const SESSION_COOKIE = "daisielle_admin";
 
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
