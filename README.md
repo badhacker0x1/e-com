@@ -153,9 +153,15 @@ sudo systemctl daemon-reload && sudo systemctl enable --now aurelle
 
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/aurelle
 sudo ln -s /etc/nginx/sites-available/aurelle /etc/nginx/sites-enabled/
+
+# Ubuntu's nginx ships an enabled default site that answers every request
+# first. Leave it in place and you get the "Welcome to nginx" page instead of
+# the shop.
+sudo rm -f /etc/nginx/sites-enabled/default
+
 sudo nginx -t && sudo systemctl reload nginx
 
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
+sudo certbot --nginx -d ezmartx.com -d www.ezmartx.com
 ```
 
 ### If you put Cloudflare in front
@@ -196,6 +202,24 @@ Refresh them occasionally:
 ```bash
 curl -s https://www.cloudflare.com/ips-v4 | sed 's|^|set_real_ip_from |;s|$|;|'
 ```
+
+### Close the origin to direct traffic
+
+Proxying through Cloudflare hides your server's address but does not protect
+it: anyone who learns the IP can still connect to it, skipping Cloudflare's
+TLS, its WAF, and the client identity the rate limiter depends on. Allow only
+Cloudflare on ports 80 and 443:
+
+```bash
+sudo ufw default deny incoming && sudo ufw allow OpenSSH
+for ip in $(curl -s https://www.cloudflare.com/ips-v4; curl -s https://www.cloudflare.com/ips-v6); do
+  sudo ufw allow proto tcp from "$ip" to any port 80,443
+done
+sudo ufw enable
+```
+
+Check it from off the server afterwards — `curl http://<your-ip>` should hang
+or refuse, while the domain keeps working.
 
 Edit `server_name` and the `/products/` path in `deploy/nginx.conf` if you
 deploy somewhere other than `/srv/aurelle`.
